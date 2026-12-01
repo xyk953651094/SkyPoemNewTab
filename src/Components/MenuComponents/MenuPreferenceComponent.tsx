@@ -238,7 +238,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                             }}
                         />
                     </Form.Item>
-                    <Form.Item label={"天气组件"} extra={"开启后展示天气组件，关闭则隐藏"}>
+                    <Form.Item label={"天气组件"} extra={"开启后展示天气组件"}>
                         <Switch
                             checkedChildren="已开启"
                             unCheckedChildren="已关闭"
@@ -250,7 +250,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                             }}
                         />
                     </Form.Item>
-                    <Form.Item label={"事目组件"} extra={"开启后展示事目组件，关闭则隐藏"}>
+                    <Form.Item label={"事目组件"} extra={"开启后展示事目组件"}>
                         <Switch
                             checkedChildren="已开启"
                             unCheckedChildren="已关闭"
@@ -262,7 +262,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                             }}
                         />
                     </Form.Item>
-                    <Form.Item label={"计日组件"} extra={"开启后展示计日组件，关闭则隐藏"}>
+                    <Form.Item label={"计日组件"} extra={"开启后展示计日组件"}>
                         <Switch
                             checkedChildren="已开启"
                             unCheckedChildren="已关闭"
@@ -274,7 +274,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                             }}
                         />
                     </Form.Item>
-                    <Form.Item label={"入静组件"} extra={"开启后展示入静组件，关闭则隐藏"}>
+                    <Form.Item label={"入静组件"} extra={"开启后展示入静组件"}>
                         <Switch
                             checkedChildren="已开启"
                             unCheckedChildren="已关闭"
@@ -286,7 +286,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                             }}
                         />
                     </Form.Item>
-                    <Form.Item label={"快速链接组件"} extra={"开启后展示快速链接组件，关闭则隐藏"}>
+                    <Form.Item label={"捷径组件"} extra={"开启后展示捷径组件"}>
                         <Switch
                             checkedChildren="已开启"
                             unCheckedChildren="已关闭"

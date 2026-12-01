@@ -23,7 +23,7 @@ export const defaultPreference: PreferenceInterface = {
 // 字体中文名，声明顺序即菜单展示顺序；新增字体时编译器会强制此处同步
 export const fontFamilyLabels: Record<PreferenceInterface["fontFamily"], string> = {
     LXGWWenKai: "霞鹜文楷",
-    LXGWWenKaiTC: "霞鹜文楷 · 繁体",
+    LXGWWenKaiTC: "霞鹜文楷 · 传统",
     LXGWNeoZhiSong: "霞鹜新致宋",
     HuiwenFangsong: "汇文仿宋",
     HuiwenZhengkai: "汇文正楷",
@@ -43,10 +43,7 @@ export const poemTopics = [
 
 // 主题颜色
 export const lightThemeArray: ({ primaryColor: string; secondaryColor: string; svgColors: string[]; }[]) = [
-    {
-        'primaryColor': '#A29192', 'secondaryColor': '#444C5E',
-        'svgColors': ['#918087', '#7D707D', '#656173']
-    },
+    
     {
         'primaryColor': '#AFDDE0', 'secondaryColor': '#565F9A',
         'svgColors': ['#94C3D7', '#89A6C9', '#8B87B2']
@@ -88,10 +85,10 @@ export const lightThemeArray: ({ primaryColor: string; secondaryColor: string; s
         'primaryColor': '#F2E6CE', 'secondaryColor': '#6E8B74',
         'svgColors': ['#C0C7AF', '#90A897', '#668883']
     },
-    {
-        'primaryColor': '#F2EBD9', 'secondaryColor': '#66363C',
-        'svgColors': ['#C3CAB7', '#94AA9C', '#6A8985']
-    },
+    // {
+    //     'primaryColor': '#F2EBD9', 'secondaryColor': '#66363C',
+    //     'svgColors': ['#C3CAB7', '#94AA9C', '#6A8985']
+    // },
     {
         'primaryColor': '#F6DCCE', 'secondaryColor': '#815C94',
         'svgColors': ['#D8B8B7', '#B397A3', '#897B8F']
@@ -111,6 +108,10 @@ export const lightThemeArray: ({ primaryColor: string; secondaryColor: string; s
 ];
 
 export const darkThemeArray: ({ primaryColor: string; secondaryColor: string; svgColors: string[]; }[]) = [
+    {
+        'primaryColor': '#A29192', 'secondaryColor': '#444C5E',
+        'svgColors': ['#918087', '#7D707D', '#656173']
+    },
     {
         'primaryColor': '#114E7A', 'secondaryColor': '#EEF7F2',
         'svgColors': ['#00C298', '#009DA5', '#00759B']

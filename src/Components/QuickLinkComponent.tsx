@@ -152,7 +152,7 @@ function QuickLinkComponent(props: QuickLinkComponentProps) {
                             icon={<i className={"bi bi-" + searchEngine}/>}
                             style={{color: "#000000", cursor: "pointer"}}
                             onClick={searchEngineBtnOnClick}
-                            onMouseOver={(e) => changeButtonTheme(props.theme.primaryColor, props.theme.primaryFontColor, e)}
+                            onMouseOver={(e) => changeButtonTheme(props.theme.secondaryColor, props.theme.secondaryFontColor, e)}
                             onMouseOut={(e) => changeButtonTheme("transparent", "#000000", e)}
                         >
                             {searchEngineDetail.searchEngineName}

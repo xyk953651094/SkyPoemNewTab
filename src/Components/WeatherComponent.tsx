@@ -167,7 +167,7 @@ function WeatherComponent(props: WeatherComponentProps) {
                 <Col span={12}>
                     {info.humidity && (
                         <HoverButton theme={props.theme} icon={<i className="bi bi-moisture"/>}>
-                            {`湿度：${info.humidity}`}
+                            {`湿度 ${info.humidity}`}
                         </HoverButton>
                     )}
                 </Col>
@@ -177,14 +177,14 @@ function WeatherComponent(props: WeatherComponentProps) {
                 <Col span={12}>
                     {info.air && (
                         <HoverButton theme={props.theme} icon={<i className="bi bi-water"/>}>
-                            {`PM2.5：${info.air}`}
+                            {`PM2.5 ${info.air}`}
                         </HoverButton>
                     )}
                 </Col>
                 <Col span={12}>
                     {info.visibility && (
                         <HoverButton theme={props.theme} icon={<i className="bi bi-eye"/>}>
-                            {`能见度：${info.visibility}`}
+                            {`能见度 ${info.visibility}`}
                         </HoverButton>
                     )}
                 </Col>

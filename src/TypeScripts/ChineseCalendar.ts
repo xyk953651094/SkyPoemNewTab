@@ -17,6 +17,15 @@ interface SolarTermInfo {
     houName: string;
 }
 
+// 农历年（岁）的进度：从正月初一到除夕，闰月年 384 天左右，故不能按月份数折算
+export interface LunarYearInfo {
+    start: Date;
+    end: Date;
+    totalDays: number;
+    passedDays: number;
+    leftDays: number;
+}
+
 export interface DayContext {
     month: number;
     weekday: number;
@@ -27,6 +36,7 @@ export interface DayContext {
     zodiac: string;
     lunarMonth: string;
     lunarDay: string;
+    lunarYear: LunarYearInfo;
     term: SolarTermInfo;
 }
 
@@ -121,6 +131,46 @@ function parseGanzhiYear(param: Date): { ganzhiYear: string; zodiac: string } {
     return {ganzhiYear, zodiac: ZODIAC_BY_BRANCH[ganzhiYear.charAt(1)] ?? ""};
 }
 
+// Intl 给出「2026丙午年」，前导数字是该农历岁对应的公历年；1 月 1 日还属于上一岁，它跳到 year 的那天就是正月初一
+function getRelatedYear(param: Date): number {
+    return Number(lunarYearFormat.format(param).match(/^\d+/)?.[0]);
+}
+
+// 春节必在 1/21—2/20 之间，在这 61 天里二分，六次格式化即可定位，无需维护春节表
+function findLunarNewYear(year: number): Date {
+    let low = 0;
+    let high = 60;
+    while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (getRelatedYear(new Date(year, 0, 1 + middle)) < year) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return new Date(year, 0, 1 + low);
+}
+
+function daysBetween(from: Date, to: Date): number {
+    return Math.round((to.getTime() - from.getTime()) / 86400000);
+}
+
+function getLunarYearInfo(param: Date): LunarYearInfo {
+    const today = new Date(param.getFullYear(), param.getMonth(), param.getDate());
+    let start = findLunarNewYear(param.getFullYear());
+    // 元旦到春节之间还算上一岁
+    if (start > today) {
+        start = findLunarNewYear(param.getFullYear() - 1);
+    }
+    const nextStart = findLunarNewYear(start.getFullYear() + 1);
+    const end = new Date(nextStart);
+    end.setDate(end.getDate() - 1);
+    const totalDays = daysBetween(start, nextStart);
+    const passedDays = daysBetween(start, today) + 1;
+
+    return {start, end, totalDays, passedDays, leftDays: totalDays - passedDays};
+}
+
 function findCurrentTerm(param: Date): SolarTermInfo {
     const year = param.getFullYear();
     const today = new Date(year, param.getMonth(), param.getDate());
@@ -178,6 +228,7 @@ export function getDayContext(param: Date): DayContext {
         zodiac,
         lunarMonth,
         lunarDay,
+        lunarYear: getLunarYearInfo(param),
         term: findCurrentTerm(param),
     };
 }

@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Button, Divider, Flex, Popover, Progress, Row, Col, Typography} from "antd";
+import {Button, Flex, Popover, Progress, Row, Col, Typography} from "antd";
 import {MoreOutlined} from "@ant-design/icons";
 import {getTimeDetails} from "../TypeScripts/PublicFunctions";
 import {ThemeInterface} from "../TypeScripts/PublicInterface";
@@ -33,7 +33,12 @@ function GreetComponent(props: GreetComponentProps) {
     const dayContext = getDayContext(now);
     const phrase = pickGreetPhrase(dayContext, "literary", now);
     const greetInfo = getGreetInfo();
-    const yearPercent = Math.round(dayContext.dayOfYear / (dayContext.dayOfYear + dayContext.daysLeftInYear) * 100);
+    const lunarYear = dayContext.lunarYear;
+    const yearPercent = Math.round(lunarYear.passedDays / lunarYear.totalDays * 100);
+    // 百分比交给上方的进度条表达，文案里不重复，否则整条超出 popover 宽度
+    const yearText = lunarYear.leftDays === 0 ? "今日除夕"
+        : lunarYear.passedDays === 1 ? "今日春节"
+            : `已过 ${lunarYear.passedDays} 天`;
 
     const [festivalText, setFestivalText] = useState<string>("");
 
@@ -93,12 +98,6 @@ function GreetComponent(props: GreetComponentProps) {
         loadHoliday();
     }, []);
 
-    const labelStyle = {
-        color: props.theme.secondaryFontColor,
-        width: "36px",
-        flexShrink: 0,
-    };
-
     // 干支年 + 农历日：刻意不放「周二」，传统计时法里不论星期
     const popoverTitle = (
         <Row align={"middle"}>
@@ -117,32 +116,18 @@ function GreetComponent(props: GreetComponentProps) {
 
     const popoverContent = (
         <Flex vertical gap="small">
-            <Flex align="center" gap={12}>
-                <Text style={labelStyle}>{"节气"}</Text>
-                <HoverButton theme={props.theme}>
-                    {`${dayContext.term.name} · ${dayContext.term.houLabel}「${dayContext.term.houName}」`}
-                </HoverButton>
-            </Flex>
-
-            <Divider size="small" style={{margin: "0px", borderColor: props.theme.secondaryFontColor}}/>
-
-            <Flex align="center" gap={12}>
-                <Text style={labelStyle}>{"年轮"}</Text>
-                <Flex vertical gap={4} flex={1}>
-                    <Progress
-                        percent={yearPercent}
-                        size={{height: 8}}
-                        showInfo={false}
-                        styles={{
-                            rail: {backgroundColor: "rgba(128, 128, 128, 0.28)"},
-                            track: {backgroundColor: props.theme.primaryColor},
-                        }}
-                    />
-                    <Text style={{color: props.theme.secondaryFontColor}}>
-                        {`已过 ${dayContext.dayOfYear} 天 · 还剩 ${dayContext.daysLeftInYear} 天 · ${yearPercent}%`}
-                    </Text>
-                </Flex>
-            </Flex>
+            <Progress
+                percent={yearPercent}
+                size={{height: 16}}
+                showInfo={false}
+                styles={{
+                    rail: {backgroundColor: "rgba(128, 128, 128, 0.28)"},
+                    track: {backgroundColor: props.theme.primaryColor},
+                }}
+            />
+            <HoverButton theme={props.theme}>
+                {`${yearText} · ${dayContext.term.name} ${dayContext.term.houLabel}「${dayContext.term.houName}」`}
+            </HoverButton>
         </Flex>
     );
 

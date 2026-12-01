@@ -1,13 +1,11 @@
 import React, {useRef, useState} from "react";
 import {Button, Drawer, Row, Space, Tooltip} from "antd";
 import {MenuFoldOutlined, StarOutlined, ToTopOutlined} from "@ant-design/icons";
-import {browserType, deviceType} from "../TypeScripts/PublicConstants";
+import {browserType} from "../TypeScripts/PublicConstants";
 import MenuInfoComponent from "./MenuComponents/MenuInfoComponent";
 import MenuPreferenceComponent from "./MenuComponents/MenuPreferenceComponent";
 import {PreferenceInterface, ThemeInterface} from "../TypeScripts/PublicInterface";
 import {HoverButton} from "./PublicComponents/PublicButton";
-
-const drawerPosition = (deviceType === "iPhone" || deviceType === "Android") ? "bottom" : "right";
 
 interface MenuComponentProps {
     theme: ThemeInterface;
@@ -65,7 +63,7 @@ function MenuComponent(props: MenuComponentProps) {
             </Tooltip>
             <Drawer
                 size={420}
-                placement={drawerPosition}
+                placement={"right"}
                 onClose={drawerOnClose}
                 open={displayDrawer}
                 closeIcon={false}
@@ -80,7 +78,7 @@ function MenuComponent(props: MenuComponentProps) {
                     </HoverButton>
                 }
             >
-                <Space orientation={"vertical"} size={"large"} ref={drawerContentRef} style={{width: "375px"}}>
+                <Space orientation={"vertical"} size={"large"} ref={drawerContentRef} style={{width: "100%"}}>
                     <MenuPreferenceComponent
                         theme={props.theme}
                         preference={props.preference}

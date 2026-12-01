@@ -272,7 +272,7 @@ function PoemComponent(props: PoemComponentProps) {
             >
                 <Space orientation="vertical" style={{width: "100%"}}>
                         <Input
-                            placeholder="请输入诗词内容"
+                            placeholder="守得云开见月明"
                             value={customContentInputValue}
                             onChange={(e) => setCustomContentInputValue(e.target.value)}
                             maxLength={30}
@@ -281,7 +281,7 @@ function PoemComponent(props: PoemComponentProps) {
                             size={"large"}
                         />
                         <Input
-                            placeholder="请输入作者信息"
+                            placeholder="施耐庵 · <水浒传>"
                             value={customAuthorInputValue}
                             onChange={(e) => setCustomAuthorInputValue(e.target.value)}
                             maxLength={30}
