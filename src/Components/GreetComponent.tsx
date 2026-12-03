@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from "react";
 import {Button, Flex, Popover, Progress, Row, Col, Typography} from "antd";
-import {MoreOutlined} from "@ant-design/icons";
+import {CalendarOutlined, MoreOutlined} from "@ant-design/icons";
 import {getTimeDetails} from "../TypeScripts/PublicFunctions";
 import {ThemeInterface} from "../TypeScripts/PublicInterface";
 import {getExtensionStorage, setExtensionStorage} from "../TypeScripts/StorageFunctions";
@@ -125,7 +125,7 @@ function GreetComponent(props: GreetComponentProps) {
                     track: {backgroundColor: props.theme.primaryColor},
                 }}
             />
-            <HoverButton theme={props.theme}>
+            <HoverButton theme={props.theme} icon={<CalendarOutlined />}>
                 {`${yearText} · ${dayContext.term.name} ${dayContext.term.houLabel}「${dayContext.term.houName}」`}
             </HoverButton>
         </Flex>
