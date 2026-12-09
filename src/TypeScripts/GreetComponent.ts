@@ -35,62 +35,59 @@ export function getGreetInfo(): GreetInfo {
 }
 
 // 四字词语配置
-type PhraseTone = "scene" | "wish";
-
-// daily：口语化、生活场景；literary：出自古文诗词或带典故。Image 用前者，Poem 用后者
 type PhraseStyle = "daily" | "literary";
+
+// 三个池：季节（当季可用）、通用（全年可用）、旬（当旬十天窗口内可用）
+type PhrasePool = "general" | "season" | "xun";
 
 interface GreetPhrase {
     text: string;
-    tone: PhraseTone;
     style: PhraseStyle;
+    pool: PhrasePool;
     season?: SeasonKey;
-    terms?: string[];
-    months?: number[];
     xun?: XunKey;
-    dow?: number[];
     source?: string;
 }
 
 const PHRASES = phraseData as GreetPhrase[];
 
-function matches(param: GreetPhrase, ctx: DayContext): boolean {
-    if (param.season && param.season !== ctx.term.season) return false;
-    if (param.terms && !param.terms.includes(ctx.term.name)) return false;
-    if (param.months && !param.months.includes(ctx.month)) return false;
-    if (param.xun && param.xun !== ctx.xun) return false;
-    if (param.dow && !param.dow.includes(ctx.weekday)) return false;
-    return true;
-}
+// 季节最「懂今天」所以给到一半，旬的窗口最短、给到零头即可
+const POOL_WEIGHTS: Record<PhrasePool, number> = {season: 50, general: 30, xun: 20};
+const POOL_ORDER: PhrasePool[] = ["season", "general", "xun"];
 
-// 命中越多限定维度，越「应景」，在候选池里出现得越频繁
-function weightOf(param: GreetPhrase): number {
-    const weight = (param.terms ? 3 : 0)
-        + (param.season ? 2 : 0)
-        + (param.months ? 2 : 0)
-        + (param.dow ? 3 : 0)
-        + (param.xun ? 1 : 0);
-    return weight || 1;
-}
-
-// 同一天的种子恒定：换日必变、刷新不变，避免「点一下就换词」的随机感
+// 逐日 +1 的日期种子：同一天恒定，且池内下标逐日前移一格，相邻两天绝不撞词
 function dateSeed(param: Date): number {
     return param.getFullYear() * 372 + (param.getMonth() + 1) * 31 + param.getDate();
 }
 
+// 抽池不能直接用 dateSeed：它每天只加一，会连着几十天落在同一个权重区间，得先把序列打散
+function scramble(param: number): number {
+    let hash = Math.imul(param, 0x9E3779B1);
+    hash ^= hash >>> 15;
+    hash = Math.imul(hash, 0x85EBCA6B);
+    hash ^= hash >>> 13;
+    return hash >>> 0;
+}
+
 export function pickGreetPhrase(ctx: DayContext, style: PhraseStyle, param: Date = new Date()): GreetPhrase {
-    // 每五天让「祝愿」类跳出一次，其余时间只出写景词，避免两类语感混在一起
-    const wantedTone: PhraseTone = ctx.dayOfYear % 5 === 0 ? "wish" : "scene";
-    const sameStyle = (item: GreetPhrase) => item.style === style && item.tone === wantedTone;
-    const isPlain = (item: GreetPhrase) => !item.season && !item.terms && !item.months && !item.xun && !item.dow;
+    const seed = dateSeed(param);
 
-    // 按命中维度加权复制，让更应景的词有更高概率
-    const weighted = PHRASES
-        .filter(item => sameStyle(item) && matches(item, ctx))
-        .flatMap(item => Array<GreetPhrase>(weightOf(item)).fill(item));
+    // 限定条件是「入场资格」而非权重：季节词只在当季、旬词只在当旬参与抽签，空池自动退出
+    const eligible = POOL_ORDER.map(pool => ({
+        pool,
+        list: PHRASES.filter(item => item.style === style
+            && item.pool === pool
+            && (!item.season || item.season === ctx.term.season)
+            && (!item.xun || item.xun === ctx.xun)),
+    })).filter(group => group.list.length > 0);
 
-    // 当天该语境下没有可选词时，退回同档同语气的通用词
-    const pool = weighted.length > 0 ? weighted : PHRASES.filter(item => sameStyle(item) && isPlain(item));
+    const total = eligible.reduce((sum, group) => sum + POOL_WEIGHTS[group.pool], 0);
+    let roll = scramble(seed) % total;
+    for (const group of eligible) {
+        roll -= POOL_WEIGHTS[group.pool];
+        if (roll < 0) return group.list[seed % group.list.length];
+    }
 
-    return pool[dateSeed(param) % pool.length] ?? {text: "春山可望", tone: "wish", style: "literary"};
+    // 通用池永不为空，走到这里说明词库被改坏了
+    return {text: style === "literary" ? "此心安处" : "来日可期", style, pool: "general"};
 }
