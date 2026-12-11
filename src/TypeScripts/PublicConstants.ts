@@ -1,11 +1,10 @@
 import {PreferenceInterface} from './PublicInterface';
-import {getBrowserType, getDeviceType} from "./PublicFunctions";
+import {getBrowserType} from "./PublicFunctions";
 
 // 常用变量
-export const deviceType = getDeviceType();  // 获取当前设备类型
 export const browserType = getBrowserType();
 export const colorRegExp = /^#[0-9A-Fa-f]{6}$/;
-export const poemSwitchingInterval = 3600000;  // 图片切换间隔默认一小时 3600000
+export const poemSwitchingInterval = 3600000;  // 诗词切换间隔默认一小时 3600000
 
 export const defaultPreference: PreferenceInterface = {
     showGreet: true,

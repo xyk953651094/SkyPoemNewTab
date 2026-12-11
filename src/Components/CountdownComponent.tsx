@@ -28,9 +28,6 @@ const DAILY_MAX_SIZE = 5;
 // 存储 key 常量
 const STORAGE_KEY_COUNTDOWNS = "countDowns";
 
-// 毫秒常量
-const MS_PER_DAY = 86400000;
-
 interface DailyItem {
     title: string;
     selectedTimeStamp: number;
@@ -64,33 +61,17 @@ function CountdownComponent(props: DailyComponentProps) {
         return [...list].sort((a, b) => a.selectedTimeStamp - b.selectedTimeStamp);
     }
 
-    // 获取今天的零点时间戳
-    function getTodayTimeStamp(): number {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return today.getTime();
-    }
-
     // 计算倒数日描述
+    // 早期版本存的是 UTC 零点，两边都归一到本地零点才不会少算一天、今天也不会被判成「还剩 0 天」
     function getDailyDescription(targetTimeStamp: number): string {
-        const today = getTodayTimeStamp();
-        const diff = today - targetTimeStamp;
+        const diff = dayjs().startOf("day").diff(dayjs(targetTimeStamp).startOf("day"), "day");
         if (diff > 0) {
-            return `已过 ${Math.floor(diff / MS_PER_DAY)} 天`;
+            return `已过 ${diff} 天`;
         } else if (diff === 0) {
             return "就是今天";
         } else {
-            return `还剩 ${Math.floor(-diff / MS_PER_DAY)} 天`;
+            return `还剩 ${-diff} 天`;
         }
-    }
-
-    // 格式化日期为 YYYY-MM-DD
-    function formatDate(timeStamp: number): string {
-        const date = new Date(timeStamp);
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, "0");
-        const day = String(date.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
     }
 
     // 删除单条
@@ -183,7 +164,7 @@ function CountdownComponent(props: DailyComponentProps) {
                                 theme={props.theme}
                             >
                                 {index + 1}、
-                                {"距离 " + item.title + "（" + formatDate(item.selectedTimeStamp) + "）" + getDailyDescription(item.selectedTimeStamp)}
+                                {"距离 " + item.title + "（" + dayjs(item.selectedTimeStamp).format("YYYY-MM-DD") + "）" + getDailyDescription(item.selectedTimeStamp)}
                             </HoverButton>
                             <HoverButton
                                 theme={props.theme}
@@ -244,7 +225,8 @@ function CountdownComponent(props: DailyComponentProps) {
                     />
                     <DatePicker
                         size={"large"}
-                        disabledDate={(current) => dayjs(current).isBefore(dayjs())}
+                        // 格子带的是当前时刻，按天比较才不会把今天一起禁用
+                        disabledDate={(current) => dayjs(current).isBefore(dayjs(), "day")}
                         onChange={datePickerOnChange}
                         allowClear={false}
                         style={{width: "100%"}}

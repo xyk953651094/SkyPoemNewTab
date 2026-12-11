@@ -41,7 +41,7 @@ function TodoComponent(props: TodoComponentProps) {
 
     const themedMessage = createThemedMessage(props.theme, props.fontFamily, message);
 
-    // 持久化待办列表
+    // 持久化事目列表
     async function saveTodoList(list: TodoItem[]) {
         if (list.length === 0) {
             await removeExtensionStorage(STORAGE_KEY_TODOS);

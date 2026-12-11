@@ -1,10 +1,27 @@
 import React, {useEffect, useState} from "react";
-import {Card, ColorPicker, Divider, Form, message, Radio, RadioChangeEvent, Row, Select, Space, Switch, Typography} from "antd";
-import {BgColorsOutlined, RedoOutlined, SettingOutlined, StopOutlined} from "@ant-design/icons";
-import type {ColorPickerProps, GetProp} from "antd";
+import {
+    Card,
+    ColorPicker,
+    Divider,
+    Form,
+    message,
+    Radio,
+    Row,
+    Select,
+    Space,
+    Switch,
+    Typography
+} from "antd";
+import type {ColorPickerProps, GetProp, RadioChangeEvent} from "antd";
+import {
+    BgColorsOutlined,
+    RedoOutlined,
+    SettingOutlined,
+    StopOutlined
+} from "@ant-design/icons";
 import {ThemeInterface, PreferenceInterface} from "../../TypeScripts/PublicInterface";
 import {createThemedMessage} from "../../TypeScripts/PublicFunctions";
-import {setExtensionStorage, clearExtensionStorage, getExtensionStorage} from "../../TypeScripts/StorageFunctions";
+import {getExtensionStorage, setExtensionStorage, clearExtensionStorage} from "../../TypeScripts/StorageFunctions";
 import {defaultPreference, poemTopics, fontFamilyLabels} from "../../TypeScripts/PublicConstants";
 import {HoverButton} from "../PublicComponents/PublicButton";
 import {PublicModal} from "../PublicComponents/PublicModal";
@@ -19,6 +36,17 @@ const poemTopicLabels: Record<string, string> = {
     tianqi: "天气", renwu: "人物", rensheng: "人生", shenghuo: "生活",
     jieri: "节日", dongwu: "动物", zhiwu: "植物", shiwu: "食物"
 };
+
+// 组件显示开关
+type ComponentSwitchKey = "showGreet" | "showWeather" | "showTodo" | "showCountdown" | "showFocus" | "showQuickLink";
+const componentSwitches: { key: ComponentSwitchKey; label: string }[] = [
+    {key: "showGreet", label: "问候"},
+    {key: "showWeather", label: "天气"},
+    {key: "showTodo", label: "事目"},
+    {key: "showCountdown", label: "计日"},
+    {key: "showFocus", label: "入静"},
+    {key: "showQuickLink", label: "捷径"},
+];
 
 interface MenuPreferenceComponentProps {
     theme: ThemeInterface;
@@ -66,14 +94,14 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
     function poemSourceRadioOnChange(event: RadioChangeEvent) {
         updatePreference({poemSource: event.target.value});
         themedMessage.success(event.target.value === "smart"
-            ? "已切换到智能主题，下次刷新诗词时生效"
-            : "已切换到预设主题，下次刷新诗词时生效");
+            ? "已切换到智能主题"
+            : "已切换到预设主题");
     }
 
     // 诗词主题
     function poemTopicSelectOnChange(value: string) {
         updatePreference({poemTopic: value});
-        themedMessage.success("已更换诗词主题，下次刷新诗词时生效");
+        themedMessage.success("已更换诗词主题");
     }
 
     // 字体类型
@@ -83,7 +111,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
     }
 
     // 组件显示
-    function componentSwitchOnChange(key: "showGreet" | "showWeather" | "showTodo" | "showCountdown" | "showFocus" | "showQuickLink", checked: boolean) {
+    function componentSwitchOnChange(key: ComponentSwitchKey, checked: boolean) {
         updatePreference({[key]: checked});
     }
 
@@ -110,7 +138,7 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
     
     async function checkCooldownThen(callback: () => void) {
         const [resetTimeStampStorage] = await getExtensionStorage(["lastPreferenceResetTime"]);
-        if (resetTimeStampStorage && Date.now() - parseInt(resetTimeStampStorage) < RESET_COOLDOWN_MS) {
+        if (resetTimeStampStorage && Date.now() - resetTimeStampStorage < RESET_COOLDOWN_MS) {
             themedMessage.error("操作过于频繁，请稍后再试");
         } else {
             callback();
@@ -140,10 +168,11 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
         checkCooldownThen(() => setActiveModal("clearStorage"));
     }
     
-    function clearStorageOkBtnOnClick() {
+    async function clearStorageOkBtnOnClick() {
         setFormDisabled(true);
         setActiveModal(null);
-        clearExtensionStorage();
+        // clear 和后面两次写入都是异步的，不等 clear 完成就可能把刚写入的默认偏好一起清掉
+        await clearExtensionStorage();
         setExtensionStorage("preference", defaultPreference);
         setExtensionStorage("lastPreferenceResetTime", Date.now());
         themedMessage.success("已重置插件，一秒后刷新页面");
@@ -170,33 +199,22 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                     <Form.Item label={"诗词主题"} extra={preference.poemSource === "smart"
                         ? "智能诗词会根据不同地点、时间、节日、季节、天气、景观、城市进行智能推荐，刷新间隔为 1 小时"
                         : ""}>
-                        {/*<Radio.Group buttonStyle={"solid"} size={"large"} style={{width: "100%"}}*/}
-                        {/*             value={preference.poemSource}*/}
-                        {/*             onChange={poemSourceRadioOnChange}*/}
-                        {/*             styles: {{*/}
-                        {/*                 icon: {color: props.theme.primaryColor},*/}
-                        {/*                 label: {color: props.theme.secondaryFontColor}*/}
-                        {/*             }}*/}
-                        {/*             options={[*/}
-                        {/*                 {value: "smart", label: "智能主题"},*/}
-                        {/*                 {value: "preset", label: "预设主题"}*/}
-                        {/*             ]}/>*/}
                         <Radio.Group buttonStyle={"solid"} size={"large"} style={{width: "100%"}}
                                      value={preference.poemSource}
                                      onChange={poemSourceRadioOnChange}
                                      >
                             <Radio value={"smart"} styles={{
-                                icon: {backgroundColor: preference.poemSource === "smart" ? props.theme.primaryColor : undefined},
-                                label: {color: props.theme.secondaryFontColor}
+                                icon: {backgroundColor: preference.poemSource === "smart" ? theme.primaryColor : undefined},
+                                label: {color: theme.secondaryFontColor}
                             }}>{"智能主题"}</Radio>
                             <Radio value={"preset"} styles={{
-                                icon: {backgroundColor: preference.poemSource === "preset" ? props.theme.primaryColor : undefined},
-                                label: {color: props.theme.secondaryFontColor}
+                                icon: {backgroundColor: preference.poemSource === "preset" ? theme.primaryColor : undefined},
+                                label: {color: theme.secondaryFontColor}
                             }}>{"预设主题"}</Radio>
                         </Radio.Group>
                     </Form.Item>
                     {preference.poemSource === "preset" && (
-                        <Form.Item label={"预设主题"} extra={"下次刷新诗词时生效，刷新间隔为 1 小时"}>
+                        <Form.Item label={"预设主题"} extra={"更换后立即生效，自动刷新间隔为 1 小时"}>
                             <Select
                                 style={{width: "100%"}}
                                 value={preference.poemTopic}
@@ -226,78 +244,20 @@ function MenuPreferenceComponent(props: MenuPreferenceComponentProps) {
                         </HoverButton>
                     </Form.Item>
                     <Divider style={{borderColor: theme.secondaryFontColor}}/>
-                    <Form.Item label={"问候组件"} extra={"开启后展示问候组件"}>
-                        <Switch
-                            checkedChildren="已开启"
-                            unCheckedChildren="已关闭"
-                            checked={preference.showGreet}
-                            onChange={(checked) => componentSwitchOnChange("showGreet", checked)}
-                            styles={{
-                                root: {backgroundColor: preference.showGreet ? theme.primaryColor : ""},
-                                content: {color: preference.showGreet ? theme.primaryFontColor : ""}
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item label={"天气组件"} extra={"开启后展示天气组件"}>
-                        <Switch
-                            checkedChildren="已开启"
-                            unCheckedChildren="已关闭"
-                            checked={preference.showWeather}
-                            onChange={(checked) => componentSwitchOnChange("showWeather", checked)}
-                            styles={{
-                                root: {backgroundColor: preference.showWeather ? theme.primaryColor : ""},
-                                content: {color: preference.showWeather ? theme.primaryFontColor : ""}
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item label={"事目组件"} extra={"开启后展示事目组件"}>
-                        <Switch
-                            checkedChildren="已开启"
-                            unCheckedChildren="已关闭"
-                            checked={preference.showTodo}
-                            onChange={(checked) => componentSwitchOnChange("showTodo", checked)}
-                            styles={{
-                                root: {backgroundColor: preference.showTodo ? theme.primaryColor : ""},
-                                content: {color: preference.showTodo ? theme.primaryFontColor : ""}
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item label={"计日组件"} extra={"开启后展示计日组件"}>
-                        <Switch
-                            checkedChildren="已开启"
-                            unCheckedChildren="已关闭"
-                            checked={preference.showCountdown}
-                            onChange={(checked) => componentSwitchOnChange("showCountdown", checked)}
-                            styles={{
-                                root: {backgroundColor: preference.showCountdown ? theme.primaryColor : ""},
-                                content: {color: preference.showCountdown ? theme.primaryFontColor : ""}
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item label={"入静组件"} extra={"开启后展示入静组件"}>
-                        <Switch
-                            checkedChildren="已开启"
-                            unCheckedChildren="已关闭"
-                            checked={preference.showFocus}
-                            onChange={(checked) => componentSwitchOnChange("showFocus", checked)}
-                            styles={{
-                                root: {backgroundColor: preference.showFocus ? theme.primaryColor : ""},
-                                content: {color: preference.showFocus ? theme.primaryFontColor : ""}
-                            }}
-                        />
-                    </Form.Item>
-                    <Form.Item label={"捷径组件"} extra={"开启后展示捷径组件"}>
-                        <Switch
-                            checkedChildren="已开启"
-                            unCheckedChildren="已关闭"
-                            checked={preference.showQuickLink}
-                            onChange={(checked) => componentSwitchOnChange("showQuickLink", checked)}
-                            styles={{
-                                root: {backgroundColor: preference.showQuickLink ? theme.primaryColor : ""},
-                                content: {color: preference.showQuickLink ? theme.primaryFontColor : ""}
-                            }}
-                        />
-                    </Form.Item>
+                    {componentSwitches.map(({key, label}) => (
+                        <Form.Item key={key} label={`${label}组件`} extra={`开启后展示${label}组件`}>
+                            <Switch
+                                checkedChildren="已开启"
+                                unCheckedChildren="已关闭"
+                                checked={preference[key]}
+                                onChange={(checked) => componentSwitchOnChange(key, checked)}
+                                styles={{
+                                    root: {backgroundColor: preference[key] ? theme.primaryColor : ""},
+                                    content: {color: preference[key] ? theme.primaryFontColor : ""}
+                                }}
+                            />
+                        </Form.Item>
+                    ))}
                     <Divider style={{borderColor: theme.secondaryFontColor}}/>
                     <Form.Item label={"危险设置"} extra={"出现异常时可尝试重置设置或插件"}>
                         <Space>

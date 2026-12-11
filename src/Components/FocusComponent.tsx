@@ -1,4 +1,4 @@
-import React, {useRef, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {
     Button,
     message,
@@ -63,7 +63,14 @@ function FocusComponent(props: FocusComponentProps) {
         }
     }
 
-    // 切换专注模式
+    // 在偏好里关掉入静组件时，<audio> 只是脱离 DOM 不会自行暂停，得显式停掉
+    useEffect(() => {
+        return () => {
+            stopSound();
+        };
+    }, []);
+
+    // 切换入静模式
     function toggleFocusMode() {
         if (focusMode) {
             stopSound();

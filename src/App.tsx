@@ -1,9 +1,9 @@
 import {useEffect, useState, useRef} from "react";
 import {Col, ConfigProvider, Flex, Layout, notification, Row, Space, Typography} from "antd";
-import zhCN from "antd/es/locale/zh_CN";
+import zhCN from "antd/locale/zh_CN";
 import "./StyleSheets/PublicStyles.scss"
-import {getFontColor} from "./TypeScripts/PublicFunctions";
-import {getExtensionStorage, setExtensionStorage, fixPreference} from "./TypeScripts/StorageFunctions";
+import {buildTheme} from "./TypeScripts/PublicFunctions";
+import {getExtensionStorage, fixPreference, setExtensionStorage} from "./TypeScripts/StorageFunctions";
 import {PreferenceInterface, ThemeInterface} from "./TypeScripts/PublicInterface";
 import {defaultPreference, defaultTheme} from "./TypeScripts/PublicConstants";
 import PoemComponent from "./Components/PoemComponent";
@@ -27,24 +27,13 @@ const updateNotes: string[] = [
 ];
 
 function App() {
-    const [theme, setTheme] = useState<ThemeInterface>({
-        ...defaultTheme,
-        primaryFontColor: getFontColor(defaultTheme.primaryColor),
-        secondaryFontColor: getFontColor(defaultTheme.secondaryColor),
-    });
+    const [theme, setTheme] = useState<ThemeInterface>(() => buildTheme(defaultTheme));
     const [preference, setPreference] = useState<PreferenceInterface>(defaultPreference);
     const [storageLoaded, setStorageLoaded] = useState(false);
     const hasNotifiedRef = useRef(false);
 
     function getTheme(value: any) {
-        const newTheme: ThemeInterface = {
-            primaryColor: value.primaryColor,
-            secondaryColor: value.secondaryColor,
-            primaryFontColor: getFontColor(value.primaryColor),
-            secondaryFontColor: getFontColor(value.secondaryColor),
-            svgColors: value.svgColors
-        };
-        setTheme(newTheme);
+        setTheme(buildTheme(value));
     }
 
     // 仅在组件挂载时从 storage 加载偏好与主题
@@ -58,26 +47,14 @@ function App() {
                 setPreference(fixedPreference);
                 // 自定颜色优先级最高：启用时直接应用
                 if (fixedPreference.customTheme) {
-                    setTheme({
-                        primaryColor: fixedPreference.customTheme.primaryColor,
-                        secondaryColor: fixedPreference.customTheme.secondaryColor,
-                        primaryFontColor: getFontColor(fixedPreference.customTheme.primaryColor),
-                        secondaryFontColor: getFontColor(fixedPreference.customTheme.secondaryColor),
-                        svgColors: fixedPreference.customTheme.svgColors
-                    });
+                    setTheme(buildTheme(fixedPreference.customTheme));
                     return;
                 }
             }
             // 否则恢复上次主题色（诗词主题模式缓存命中时保持颜色不变）
             // 老版本存储的主题可能不含 svgColors，缺失时回退 defaultTheme 避免 Sun/Wave 白屏
             if (themeStorage && Array.isArray(themeStorage.svgColors) && themeStorage.svgColors.length >= 3) {
-                setTheme({
-                    primaryColor: themeStorage.primaryColor,
-                    secondaryColor: themeStorage.secondaryColor,
-                    primaryFontColor: getFontColor(themeStorage.primaryColor),
-                    secondaryFontColor: getFontColor(themeStorage.secondaryColor),
-                    svgColors: themeStorage.svgColors
-                });
+                setTheme(buildTheme(themeStorage));
             }
         });
     }, []);
@@ -94,14 +71,14 @@ function App() {
                 notification.open({
                     icon: null,
                     closable: false,
-                    title: "已更新至版本 V" + currentVersion + "，更新内容：",
+                    title: (lastNotifiedVersion === undefined ? "欢迎使用 V" : "已更新至版本 V") + currentVersion + "，更新内容：",
                     description: (
                         <Typography style={{marginBottom: 0}}>
                             <Paragraph>
                                 <ul style={{marginBottom: 0}}>
                                     {updateNotes.map((note) => (
                                         <li key={note}>
-                                            <Text style={{color: theme.secondaryFontColor, fontFamily: preference.fontFamily}}>
+                                            <Text style={{color: theme.secondaryFontColor}}>
                                                 {note}
                                             </Text>
                                         </li>
@@ -113,9 +90,9 @@ function App() {
                     placement: "bottomLeft",
                     duration: 10,
                     styles : {
-                        root: {backgroundColor: theme.secondaryColor},
-                        title: {color: theme.secondaryFontColor, fontFamily: preference.fontFamily},
-                        description: {color: theme.secondaryFontColor, fontFamily: preference.fontFamily},
+                        root: {backgroundColor: theme.secondaryColor, fontFamily: preference.fontFamily},
+                        title: {color: theme.secondaryFontColor},
+                        description: {color: theme.secondaryFontColor},
                     }
                 });
                 setExtensionStorage("lastNotifiedVersion", currentVersion);
@@ -145,7 +122,7 @@ function App() {
                                 {preference.showTodo && <TodoComponent theme={theme} fontFamily={preference.fontFamily}/>}
                                 {preference.showCountdown && <DailyComponent theme={theme} fontFamily={preference.fontFamily}/>}
                                 {preference.showFocus && <FocusComponent theme={theme} fontFamily={preference.fontFamily}/>}
-                                {preference.showQuickLink && <QuickLinkComponent theme={theme}/>}
+                                {preference.showQuickLink && <QuickLinkComponent theme={theme} fontFamily={preference.fontFamily}/>}
                                 <MenuComponent
                                     theme={theme}
                                     preference={preference}
@@ -161,6 +138,7 @@ function App() {
                             theme={theme}
                             preference={preference}
                             getTheme={getTheme}
+                            storageLoaded={storageLoaded}
                         />
                     </Flex>
                 </Content>

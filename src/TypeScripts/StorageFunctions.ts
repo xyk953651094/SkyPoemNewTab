@@ -80,11 +80,14 @@ export async function getExtensionStorage(keys: string[]): Promise<any[]> {
     }
 }
 
-export async function setExtensionStorage(key: string, value: any) {
+// 异常在此吞掉不外抛，写入是否成功用返回值告知调用方
+export async function setExtensionStorage(key: string, value: any): Promise<boolean> {
     try {
         await storage.set(key, value);
+        return true;
     } catch (error) {
         console.error("Error writing to storage:", error);
+        return false;
     }
 }
 

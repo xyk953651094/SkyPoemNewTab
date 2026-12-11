@@ -58,8 +58,7 @@ export function isEmpty(param: unknown): boolean {
     return false;
 }
 
-// 设置颜色主题：跟随系统深色模式偏好，从对应色板中随机选取
-// 纯随机函数，不读取任何存储；自定颜色由调用方通过 preference.customTheme ?? setTheme() 决策
+// 设置颜色主题：跟随系统深色模式偏好，从对应色板中随机选取，不读取任何存储；自定颜色由调用方通过 preference.customTheme ?? setTheme() 决策
 export function setTheme() {
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const themeArray = prefersDark ? darkThemeArray : lightThemeArray;
@@ -70,6 +69,17 @@ export function setTheme() {
 
     const randomNum = Math.floor(Math.random() * themeArray.length);
     return themeArray[randomNum];
+}
+
+// 由三个颜色字段补全完整主题：文字色按背景色算，避免各处重复拼 ThemeInterface
+export function buildTheme(value: {primaryColor: string, secondaryColor: string, svgColors: string[]}): ThemeInterface {
+    return {
+        primaryColor: value.primaryColor,
+        secondaryColor: value.secondaryColor,
+        primaryFontColor: getFontColor(value.primaryColor),
+        secondaryFontColor: getFontColor(value.secondaryColor),
+        svgColors: value.svgColors
+    };
 }
 
 // 根据背景颜色改变字体颜色效果
@@ -92,16 +102,6 @@ function detectType(detections: Record<string, boolean>, fallback: string): stri
         if (detections[key]) return key;
     }
     return fallback;
-}
-
-// 判断设备型号
-export function getDeviceType(): string {
-    const ua = navigator.userAgent;
-    return detectType({
-        "iPhone": ua.includes("iPhone"),
-        "iPad": ua.includes("iPad"),
-        "Android": ua.includes("Android"),
-    }, "Other");
 }
 
 // 判断浏览器型号
@@ -140,8 +140,7 @@ export function createThemedMessage(theme: ThemeInterface, fontFamily: string | 
         title: {color: theme.secondaryFontColor}
     };
     
-    const apply = (method: string, content: string) =>
-        isEmpty(theme) ? message[method]({content}) : message[method]({content, styles: themedStyles});
+    const apply = (method: string, content: string) => message[method]({content, styles: themedStyles});
     
     return {
         ...message,
@@ -151,10 +150,7 @@ export function createThemedMessage(theme: ThemeInterface, fontFamily: string | 
         warning: (content: string) => apply("warning", content),
         loading: (config: any) => {
             const normalized = typeof config === "string" ? {content: config} : config;
-            return isEmpty(theme) ? message.loading(normalized) : message.loading({
-                ...normalized,
-                styles: themedStyles
-            });
+            return message.loading({...normalized, styles: themedStyles});
         },
     };
 }

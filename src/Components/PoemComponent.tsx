@@ -17,6 +17,7 @@ interface PoemComponentProps {
     theme: ThemeInterface;
     preference: PreferenceInterface;
     getTheme: (value: any) => void;
+    storageLoaded: boolean;
 }
 
 // 解析诗词 API 返回数据（兼容 jinrishici 库格式和 v1 API 直接格式）
@@ -38,7 +39,7 @@ function normalizePoemData(raw: any) {
 }
 
 function PoemComponent(props: PoemComponentProps) {
-    const {theme, preference, getTheme} = props;
+    const {theme, preference, getTheme, storageLoaded} = props;
 
     const [displayModal, setDisplayModal] = useState(false);
     const [poemContent, setPoemContent] = useState("守得云开见月明。");
@@ -83,6 +84,21 @@ function PoemComponent(props: PoemComponentProps) {
         return token;
     }
 
+    // 应用本首诗词配套的主题色：自定颜色优先，否则随机取色并持久化
+    function applyPoemTheme() {
+        if (preference.customTheme) {
+            getTheme(preference.customTheme);
+            return;
+        }
+        const randomTheme = setTheme();
+        getTheme(randomTheme);
+        setExtensionStorage("theme", {
+            primaryColor: randomTheme.primaryColor,
+            secondaryColor: randomTheme.secondaryColor,
+            svgColors: randomTheme.svgColors
+        });
+    }
+
     // 从 API 获取诗词（根据 poemSource 选择智能/预设接口）
     async function fetchPoem() {
         if (fetchingRef.current) return;
@@ -101,18 +117,13 @@ function PoemComponent(props: PoemComponentProps) {
 
             await setExtensionStorage("lastPoemRequestTime", Date.now());
             await setExtensionStorage("lastPoem", result);
+            // 记录这条缓存出自哪个来源与主题，偏好切换后据此判定缓存失效
+            await setExtensionStorage("lastPoemRequestQuery", {
+                poemSource: preference.poemSource,
+                poemTopic: preference.poemTopic
+            });
 
-            if (preference.customTheme) {
-                getTheme(preference.customTheme);
-            } else {
-                const randomTheme = setTheme();
-                getTheme(randomTheme);
-                setExtensionStorage("theme", {
-                    primaryColor: randomTheme.primaryColor,
-                    secondaryColor: randomTheme.secondaryColor,
-                    svgColors: randomTheme.svgColors
-                });
-            }
+            applyPoemTheme();
             applyPoem(result);
         } catch {
             const [lastPoem] = await getExtensionStorage(["lastPoem"]);
@@ -168,22 +179,15 @@ function PoemComponent(props: PoemComponentProps) {
     }
 
     useEffect(() => {
+        // 偏好与主题尚未从存储恢复完就跑，闭包里的 customTheme/poemTopic 还是默认值
+        if (!storageLoaded) return;
+
         async function init() {
             // 加载自定诗词
             const [customPoemStorage] = await getExtensionStorage(["customPoem"]);
             if (customPoemStorage) {
                 setCustomPoem(true);
-                if (preference.customTheme) {
-                    getTheme(preference.customTheme);
-                } else {
-                    const randomTheme = setTheme();
-                    getTheme(randomTheme);
-                    setExtensionStorage("theme", {
-                        primaryColor: randomTheme.primaryColor,
-                        secondaryColor: randomTheme.secondaryColor,
-                        svgColors: randomTheme.svgColors
-                    });
-                }
+                applyPoemTheme();
                 const [customContent, customAuthor] = await getExtensionStorage(["customPoemContent", "customPoemAuthor"]);
                 if (customContent && customAuthor) {
                     setPoemContent(customContent);
@@ -192,11 +196,14 @@ function PoemComponent(props: PoemComponentProps) {
                     setCustomAuthorInputValue(customAuthor);
                 }
             } else {
-                // 防抖节流：检查上次请求时间
-                const [lastRequestTime] = await getExtensionStorage(["lastPoemRequestTime"]);
+                // 防抖节流：检查上次请求时间，以及缓存是否出自当前偏好选中的来源与主题
+                const [lastRequestTime, lastRequestQuery] = await getExtensionStorage(["lastPoemRequestTime", "lastPoemRequestQuery"]);
                 const now = Date.now();
+                const cacheMatchesPreference = lastRequestQuery
+                    && lastRequestQuery.poemSource === preference.poemSource
+                    && lastRequestQuery.poemTopic === preference.poemTopic;
 
-                if (lastRequestTime === undefined || lastRequestTime === null || now - lastRequestTime > poemSwitchingInterval) {
+                if (lastRequestTime === undefined || lastRequestTime === null || now - lastRequestTime > poemSwitchingInterval || !cacheMatchesPreference) {
                     await fetchPoem();
                 } else {
                     const [lastPoem] = await getExtensionStorage(["lastPoem"]);
@@ -210,7 +217,7 @@ function PoemComponent(props: PoemComponentProps) {
         }
 
         init();
-    }, [preference.poemTopic, preference.poemSource]);
+    }, [preference.poemTopic, preference.poemSource, storageLoaded]);
 
     return (
         <>

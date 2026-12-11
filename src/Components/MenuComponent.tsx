@@ -1,7 +1,8 @@
 import React, {useRef, useState} from "react";
-import {Button, Drawer, Row, Space, Tooltip} from "antd";
+import {Button, Drawer, message, Row, Space, Tooltip} from "antd";
 import {MenuFoldOutlined, StarOutlined, ToTopOutlined} from "@ant-design/icons";
 import {browserType} from "../TypeScripts/PublicConstants";
+import {createThemedMessage} from "../TypeScripts/PublicFunctions";
 import MenuInfoComponent from "./MenuComponents/MenuInfoComponent";
 import MenuPreferenceComponent from "./MenuComponents/MenuPreferenceComponent";
 import {PreferenceInterface, ThemeInterface} from "../TypeScripts/PublicInterface";
@@ -22,6 +23,7 @@ const storeLinks: Record<string, string> = {
 function MenuComponent(props: MenuComponentProps) {
     const [displayDrawer, setDisplayDrawer] = useState<boolean>(false);
     const drawerContentRef = useRef<HTMLDivElement>(null);
+    const themedMessage = createThemedMessage(props.theme, props.preference.fontFamily, message);
     
     const buttonStyle = {
         backgroundColor: props.theme.secondaryColor,
@@ -51,6 +53,16 @@ function MenuComponent(props: MenuComponentProps) {
         drawerContentRef.current?.scrollIntoView({behavior: "smooth"});
     }
     
+    // Safari 等没有对应商店时给个指引，否则点了毫无反应
+    function ratingBtnOnClick() {
+        const url = storeLinks[browserType];
+        if (url) {
+            window.open(url, "_blank");
+        } else {
+            themedMessage.info("当前浏览器没有可用的扩展商店，请在商店中搜索「云开诗词新标签页」评价");
+        }
+    }
+    
     return (
         <>
             <Tooltip title={"菜单栏"} placement={"bottom"} color={props.theme.secondaryColor} styles={{
@@ -70,10 +82,7 @@ function MenuComponent(props: MenuComponentProps) {
                 styles={drawerStyles}
                 title={"菜单栏"}
                 footer={
-                    <HoverButton theme={props.theme} icon={<StarOutlined/>} onClick={() => {
-                        const url = storeLinks[browserType];
-                        if (url) window.open(url, "_blank");
-                    }}>
+                    <HoverButton theme={props.theme} icon={<StarOutlined/>} onClick={ratingBtnOnClick}>
                         {"觉得好用？给个五星好评吧"}
                     </HoverButton>
                 }
